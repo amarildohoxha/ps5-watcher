@@ -1,50 +1,31 @@
-check_interval_seconds: 180      # keep >= 120 so shops don't block you
-
-email:
-  smtp_host: smtp.gmail.com
-  smtp_port: 465
-  username: you@gmail.com
-  password: YOUR_GMAIL_APP_PASSWORD   # Google Account > Security > App passwords
-  to: you@gmail.com
-
-# Filters
-min_price: 400        # ignores games, controllers, headsets
-max_price: 10000      # set 700 to ignore the PS5 Pro
-allow_used: false
-
-# Coupon applied to a shop BEFORE comparing prices
-coupons:
-  - shop: Plaisio
-    type: fixed        # "fixed" (euros off) or "percent"
-    value: 20
-
-# mode: listing = search/category page (finds every PS5 on it)
-#       page    = one exact product page
-# render: true = load with a real browser (for JavaScript-heavy shops; needs playwright)
-shops:
-  # ---- URLs I confirmed exist ----
-  - {name: Plaisio,    mode: listing, url: "https://www.plaisio.gr/collection/20251120-playstation-5-konsoles"}
-  - {name: Plaisio,    mode: listing, url: "https://www.plaisio.gr/search?q=playstation%205"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/ps5-consoles/playstation-5-slim/?productId=20428839"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/playstation-5-slim-1tb/?productId=20443594"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/playstation-5-slim-digital-edition/?productId=20428840"}
-  - {name: Electronet, mode: page,    url: "https://www.electronet.gr/gadgets-gaming-hobbies/gaming/playstation/sony-ps5-console-slim"}
-  - {name: Electronet, mode: page,    url: "https://www.electronet.gr/gadgets-gaming-hobbies/gaming/playstation/sony-ps5-console-slim-0"}
-
-  # ---- Search pages (standard URL patterns, not tested live: check the status page for errors) ----
-  - {name: Public,      mode: listing, render: true, url: "https://www.public.gr/search?q=playstation%205"}
-  - {name: Kotsovolos,  mode: listing, render: true, url: "https://www.kotsovolos.gr/search?q=playstation%205"}
-  - {name: MediaMarkt,  mode: listing, render: true, url: "https://www.mediamarkt.gr/el/search.html?query=playstation%205"}
-  - {name: You.gr,      mode: listing, render: true, url: "https://www.you.gr/search?q=playstation%205"}
-  - {name: Amazon.gr,   mode: listing, url: "https://www.amazon.gr/s?k=playstation+5+console"}
-  - {name: Skroutz,     mode: listing, render: true, url: "https://www.skroutz.gr/search?keyphrase=playstation+5+slim"}
-  - {name: Electronet,  mode: listing, url: "https://www.electronet.gr/search?q=ps5"}
-
-  # ---- Smaller shops seen on BestPrice/Skroutz with PS5 stock. Open each shop's own
-  # ---- search for "ps5", copy the URL from the address bar, paste it here, remove the #.
-  # - {name: Buybest,        mode: listing, url: "https://www.buybest.gr/..."}
-  # - {name: Guruelectrics,  mode: listing, url: "https://www.guruelectrics.gr/..."}
-  # - {name: Allsmart,       mode: listing, url: "https://www.allsmart.gr/..."}
-  # - {name: Electro-Market, mode: listing, url: "https://www.electro-market.gr/..."}
-  # - {name: Techstores,     mode: listing, url: "https://www.techstores.gr/..."}
-  # - {name: Vodafone,       mode: listing, render: true, url: "https://..."}
+name: PS5 watcher
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ps5
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip }
+      - run: pip install -r requirements.txt
+      - run: playwright install --with-deps chromium
+      - name: Run checker
+        env:
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+        run: python monitor.py --once
+      - name: Save state
+        run: |
+          git config user.name "ps5-bot"; git config user.email "bot@users.noreply.github.com"
+          git add state.json
+          git diff --staged --quiet || (git commit -m "state" && git push)
