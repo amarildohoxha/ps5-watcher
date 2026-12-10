@@ -1,4 +1,4 @@
-check_interval_seconds: 180      # keep >= 120 so shops don't block you
+check_interval_seconds: 240      # a full scan takes ~150-170s, so keep this above that
 
 email:
   smtp_host: smtp.gmail.com
@@ -22,24 +22,41 @@ coupons:
 #       page    = one exact product page
 # render: true = load with a real browser (for JavaScript-heavy shops; needs playwright)
 shops:
-  # ---- URLs I confirmed exist ----
-  - {name: Plaisio,    mode: listing, url: "https://www.plaisio.gr/collection/20251120-playstation-5-konsoles"}
-  - {name: Plaisio,    mode: listing, url: "https://www.plaisio.gr/search?q=playstation%205"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/ps5-consoles/playstation-5-slim/?productId=20428839"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/playstation-5-slim-1tb/?productId=20443594"}
-  - {name: Germanos,   mode: page,    url: "https://www.germanos.gr/product/gaming/consoles/playstation-5-slim-digital-edition/?productId=20428840"}
+  # Plaisio: the category and search pages give no product rows, so watch the 3 console pages.
+  - {name: Plaisio,    mode: page,    url: "https://www.plaisio.gr/product/gaming-zone/konsoles/sony-playstation-5-slim-digital_4374940"}
+  - {name: Plaisio,    mode: page,    url: "https://www.plaisio.gr/product/gaming-zone/konsoles/sony-playstation-5-plus-fortnite-flowering-chaos_5002958"}
+  - {name: Plaisio,    mode: page,    url: "https://www.plaisio.gr/product/gaming-zone/konsoles/sony-playstation-5-pro-plus-ea-sports-fc-26-vchr_4981847"}
+
+  # Germanos: product pages load at .../product/?productId=... ; the old slugs now 404.
+  # render: true is required -- the plain HTML says InStock, the real page says OutOfStock.
+  - {name: Germanos,   mode: page,    render: true, url: "https://www.germanos.gr/product/gaming/consoles/ps5-consoles/playstation-5-slim?productId=20428839"}
+
   - {name: Electronet, mode: page,    url: "https://www.electronet.gr/gadgets-gaming-hobbies/gaming/playstation/sony-ps5-console-slim"}
   - {name: Electronet, mode: page,    url: "https://www.electronet.gr/gadgets-gaming-hobbies/gaming/playstation/sony-ps5-console-slim-0"}
 
-  # ---- Search pages (standard URL patterns, not tested live: check the status page for errors) ----
-  - {name: Public,      mode: listing, render: true, url: "https://www.public.gr/search?q=playstation%205"}
-  - {name: Kotsovolos,  mode: listing, render: true, url: "https://www.kotsovolos.gr/search?q=playstation%205"}
-  - {name: MediaMarkt,  mode: listing, render: true, url: "https://www.mediamarkt.gr/el/search.html?query=playstation%205"}
-  - {name: You.gr,      mode: listing, render: true, url: "https://www.you.gr/search?q=playstation%205"}
-  - {name: Amazon.gr,   mode: listing, url: "https://www.amazon.gr/s?k=playstation+5+console"}
-  - {name: Skroutz,     mode: listing, render: true, url: "https://www.skroutz.gr/search?keyphrase=playstation+5+slim"}
-  - {name: Electronet,  mode: listing, url: "https://www.electronet.gr/search?q=ps5"}
+  # Public: the search and category pages load no consoles, so watch the 4 PS5 product pages.
+  # Their cookie banner is clicked before the page is read.
+  - {name: Public,     mode: page,    render: true, url: "https://www.public.gr/product/gaming/playstation/consoles/ps5/sony-playstation-5-slim/2078105"}
+  - {name: Public,     mode: page,    render: true, url: "https://www.public.gr/product/gaming/playstation/consoles/ps5/sony-playstation-5-digital-edition-slim/1885293"}
+  - {name: Public,     mode: page,    render: true, url: "https://www.public.gr/product/gaming/playstation/consoles/ps5/sony-playstation-5-slim-dualsense-bundle/1906473"}
+  - {name: Public,     mode: page,    render: true, url: "https://www.public.gr/product/gaming/playstation/consoles/ps5/sony-playstation-5-digital-edition--825gb/2078108"}
 
+  # mediamarkt.gr now redirects to public.gr, so it is not a separate source.
+
+  # Kotsovolos: the search page hides its tiles behind a consent wall, so use the console page.
+  - {name: Kotsovolos,  mode: listing, render: true, url: "https://www.kotsovolos.gr/kotsovolos/gaming-gadgets/playstation-5/konsola-ps5"}
+  # Techstores: its category page mixes other products into the price, so watch its 2 console pages.
+  - {name: Techstores,  mode: page,    url: "https://www.techstores.gr/el/gaming/konsoles/sony-playstation-5-slim-1tb-console-blu-ray-disc-drive.html"}
+  - {name: Techstores,  mode: page,    url: "https://www.techstores.gr/el/gaming/konsoles/sony-playstation-5-slim-digital-825gb-2-controllers.html"}
+  - {name: You.gr,      mode: listing, render: true, url: "https://www.you.gr/gaming/konsoles/playstation-5"}
+  # amazon.gr search shows no product rows (bot wall), so it is left out.
+  # Skroutz: the search page gives no rows, the PS5 category gives all its offers.
+  - {name: Skroutz,     mode: listing, render: true, depth: 5, url: "https://www.skroutz.gr/c/108/game_consoles/f/1153245/PlayStation-5.html"}
+  # Electronet search shows no product rows; its 2 console pages above cover it.
+
+  # Checked and left out: e-shop.gr and allsmart.gr list no PS5 consoles right now,
+  # theconsoleclub.gr has no PS5 consoles, euronics.gr and praktiker.gr have none,
+  # vnp.gr blocks the scan (429), cosmomarket.gr, buybest.gr and bestprice.gr give no rows.
   # ---- Smaller shops seen on BestPrice/Skroutz with PS5 stock. Open each shop's own
   # ---- search for "ps5", copy the URL from the address bar, paste it here, remove the #.
   # - {name: Buybest,        mode: listing, url: "https://www.buybest.gr/..."}
