@@ -1,21 +1,35 @@
 name: PS5 watcher
+
 on:
   schedule:
     - cron: "*/5 * * * *"
+  push:
+    paths-ignore: ["ps5-watcher/state.json"]
   workflow_dispatch:
+
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
 concurrency:
   group: ps5
   cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ps5-watcher
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12", cache: pip }
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: ps5-watcher/requirements.txt
       - run: pip install -r requirements.txt
       - run: playwright install --with-deps chromium
       - name: Run checker
@@ -26,6 +40,26 @@ jobs:
         run: python monitor.py --once
       - name: Save state
         run: |
-          git config user.name "ps5-bot"; git config user.email "bot@users.noreply.github.com"
+          git config user.name "ps5-bot"
+          git config user.email "bot@users.noreply.github.com"
           git add state.json
           git diff --staged --quiet || (git commit -m "state" && git push)
+      - name: Build static page
+        run: python build_site.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ps5-watcher/public
+
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/configure-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@v4
